@@ -1,0 +1,143 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <!--
+    If you are serving your web app in a path other than the root, change the
+    href value below to reflect the base path you are serving from.
+
+    The path provided below has to start and end with a slash "/" in order for
+    it to work correctly.
+
+    For more details:
+    * https://developer.mozilla.org/en-US/docs/Web/HTML/Element/base
+
+    This is a placeholder for base href that will be replaced by the value of
+    the `--base-href` argument provided to `flutter build`.
+  -->
+  <base href="./">
+
+  <meta charset="UTF-8">
+  <meta name="robots" content="noindex, nofollow">
+  <meta content="IE=Edge" http-equiv="X-UA-Compatible">
+  <!-- Vale per la schermata d'attesa: Flutter, quando parte, mette il suo (uguale). -->
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0">
+  <meta name="description" content="Magellando: discover events, venues and places to experience a territory, and buy directly from local producers.">
+
+  <!-- iOS meta tags & icons -->
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black">
+  <meta name="apple-mobile-web-app-title" content="Magellando">
+  <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+
+  <!-- Favicon -->
+  <link rel="icon" type="image/png" sizes="64x64" href="icons/favicon-64.png"/>
+
+  <title>Magellando</title>
+  <link rel="manifest" href="manifest.json">
+
+  <!--
+    Schermata d'attesa (2026-12-24): si vede mentre il browser scarica l'app, che
+    prima lasciava la pagina bianca. È la splash dell'app (`PageSplash`): stessa
+    fotografia, tagliata allo stesso modo, e stessa barra nello stesso punto,
+    con un tratto che scorre perché qui la percentuale non si conosce. Al primo
+    disegno dell'app sfuma sulla splash vera.
+  -->
+  <style>
+    html, body { margin: 0; height: 100%; background: #00695C; }
+    #attesa { position: fixed; inset: 0; z-index: 10; overflow: hidden; background: #00695C; transition: opacity 0.3s ease-out; -webkit-user-select: none; user-select: none; }
+    #attesa.via { opacity: 0; pointer-events: none; }
+    #attesa img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: center; opacity: 0; transition: opacity 0.25s ease-out; }
+    #attesa img.pronta { opacity: 1; }
+    #attesa-basso { position: absolute; left: 0; right: 0; bottom: 5%; display: flex; flex-direction: column; align-items: center; gap: 12px; }
+    #attesa-barra { position: relative; box-sizing: border-box; width: min(80%, 300px); height: 8px; border-radius: 8px; background: rgba(255, 255, 255, 0.85); box-shadow: 0 0 0 3px rgba(255, 255, 255, 0.45), 0 0 18px 8px rgba(255, 255, 255, 0.55); }
+    #attesa-barra div { position: absolute; inset: 0; overflow: hidden; border-radius: 8px; }
+    #attesa-barra span { position: absolute; top: 0; bottom: 0; left: 0; width: 35%; border-radius: 8px; background: #00695C; animation: attesa-scorre 1.6s ease-in-out infinite; }
+    #attesa-testo { margin: 0; max-width: min(88%, 480px); text-align: center; color: #171D1B; font: bold 16px/23px Roboto, -apple-system, "Segoe UI", "Helvetica Neue", Arial, sans-serif; text-shadow: 0 0 3px #fff, 0 0 3px #fff, 0 0 8px #fff, 0 0 14px #fff, 0 0 22px #fff; }
+    #attesa-riprova { display: none; min-height: 40px; padding: 7px 20px; border: 1px solid #fff; border-radius: 8px; background: #00695C; color: #fff; font: 500 16px/24px Roboto, -apple-system, "Segoe UI", "Helvetica Neue", Arial, sans-serif; cursor: pointer; }
+    #attesa-riprova:focus-visible { outline: 3px solid #fff; outline-offset: 2px; }
+    #attesa.non-riesce #attesa-barra { display: none; }
+    #attesa.non-riesce #attesa-testo { padding: 12px 16px; border-radius: 8px; background: rgba(255, 255, 255, 0.92); text-shadow: none; }
+    #attesa.non-riesce #attesa-riprova { display: block; }
+    @keyframes attesa-scorre { from { left: -35%; } to { left: 100%; } }
+    @keyframes attesa-respira { from { opacity: 0.45; } to { opacity: 1; } }
+    /* Sotto i 600 px la fotografia verticale e la barra più in alto, come nell'app. */
+    @media (max-width: 599.98px) { #attesa-basso { bottom: 9%; } }
+    @media (prefers-reduced-motion: reduce) {
+      #attesa, #attesa img { transition: none; }
+      #attesa-barra span { width: 100%; animation: attesa-respira 2s ease-in-out infinite alternate; }
+    }
+  </style>
+</head>
+<body>
+  <div id="attesa">
+    <picture>
+      <source media="(max-width: 599.98px)" srcset="assets/assets/images/splash_phone.webp">
+      <img src="assets/assets/images/splash_wide.webp" alt="" onload="this.className = 'pronta'">
+    </picture>
+    <div id="attesa-basso">
+      <div id="attesa-barra" aria-hidden="true"><div><span></span></div></div>
+      <p id="attesa-testo" role="status"></p>
+      <button id="attesa-riprova" type="button"></button>
+    </div>
+  </div>
+  <script>
+    // I testi seguono la lingua del browser, come farà l'app: qui le traduzioni
+    // dell'app non ci sono ancora.
+    window.magellandoAttesa = (function () {
+      var testi = {
+        it: ['Sto caricando Magellando…', 'La prima volta ci vuole un po\' di più…', 'Magellando non si è ancora caricato. Controlla la connessione e riprova.', 'Riprova'],
+        en: ['Loading Magellando…', 'The first time takes a little longer…', 'Magellando hasn\'t loaded yet. Check your connection and try again.', 'Retry'],
+        de: ['Magellando wird geladen…', 'Beim ersten Mal dauert es etwas länger…', 'Magellando ist noch nicht geladen. Prüfe die Verbindung und versuche es erneut.', 'Erneut versuchen'],
+        es: ['Cargando Magellando…', 'La primera vez tarda un poco más…', 'Magellando aún no se ha cargado. Comprueba la conexión e inténtalo de nuevo.', 'Reintentar'],
+        fr: ['Chargement de Magellando…', 'La première fois, c\'est un peu plus long…', 'Magellando n\'est pas encore chargé. Vérifiez la connexion et réessayez.', 'Réessayer'],
+        ru: ['Magellando загружается…', 'В первый раз это займёт чуть больше времени…', 'Magellando ещё не загрузился. Проверьте подключение и попробуйте ещё раз.', 'Повторить']
+      };
+      var lingua = 'en';
+      var scelte = navigator.languages && navigator.languages.length ? navigator.languages : [navigator.language || 'en'];
+      var prima = String(scelte[0]).slice(0, 2).toLowerCase();
+      if (testi[prima]) lingua = prima;
+      document.documentElement.lang = lingua;
+
+      var attesa = document.getElementById('attesa');
+      var testo = document.getElementById('attesa-testo');
+      var riprova = document.getElementById('attesa-riprova');
+      testo.textContent = testi[lingua][0];
+      riprova.textContent = testi[lingua][3];
+      riprova.addEventListener('click', function () { location.reload(); });
+
+      var piuTempo = setTimeout(function () { testo.textContent = testi[lingua][1]; }, 8000);
+      var troppo = setTimeout(nonRiesce, 90000);
+      function nonRiesce() {
+        clearTimeout(piuTempo);
+        testo.textContent = testi[lingua][2];
+        attesa.className = 'non-riesce';
+      }
+      // Un file che non arriva perché la connessione è caduta, o l'avvio che si ferma: Flutter non lo segnala, e
+      // senza questi due ascolti il messaggio arriverebbe solo con `troppo`. Se poi l'app parte lo stesso, la
+      // schermata sparisce comunque. Di un'immagine che manca non importa.
+      function guasto(evento) {
+        if (evento.type === 'error' && evento.target !== window && evento.target.tagName !== 'SCRIPT') return;
+        nonRiesce();
+      }
+      window.addEventListener('error', guasto, true);
+      window.addEventListener('unhandledrejection', guasto);
+
+      // Il primo disegno dell'app, anche dopo «Riprova»: la splash vera è pronta sotto.
+      window.addEventListener('flutter-first-frame', function () {
+        clearTimeout(piuTempo);
+        clearTimeout(troppo);
+        window.removeEventListener('error', guasto, true);
+        window.removeEventListener('unhandledrejection', guasto);
+        setTimeout(function () {
+          attesa.className = 'via';
+          setTimeout(function () { attesa.remove(); }, 350);
+        }, 250);
+      }, { once: true });
+      return { nonRiesce: nonRiesce };
+    })();
+  </script>
+  <!-- L'avvio dell'app: flutter_bootstrap.js qui accanto. -->
+  <script src="flutter_bootstrap.js" async></script>
+</body>
+</html>
